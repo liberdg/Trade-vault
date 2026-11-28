@@ -1,5 +1,7 @@
 import type { BrokerAdapter } from './adapter'
 import { BrokerCapabilityError } from './adapter'
+import { createBinanceAdapter } from './binance-adapter'
+import { createBybitAdapter } from './bybit-adapter'
 import { createMtBridgeAdapter } from './mt-bridge-adapter'
 import { createOandaAdapter } from './oanda-adapter'
 
@@ -8,6 +10,8 @@ const adapters: Record<string, () => BrokerAdapter> = {
   mt5: () => createMtBridgeAdapter('mt5'),
   mt4: () => createMtBridgeAdapter('mt4'),
   exness: () => createMtBridgeAdapter('exness'),
+  binance: () => createBinanceAdapter(),
+  bybit: () => createBybitAdapter(),
 }
 
 export function getBrokerAdapter(brokerId: string): BrokerAdapter {

@@ -1,11 +1,12 @@
 import Dexie, { Table } from 'dexie'
-import type { Trade, UserSettings, BrokerConnection, BrokerAccountSnapshot } from '@/types'
+import type { Trade, UserSettings, BrokerConnection, BrokerAccountSnapshot, BrokerConnectionEvent } from '@/types'
 
 export class TradingJournalDB extends Dexie {
   trades!: Table<Trade>
   settings!: Table<UserSettings>
   brokerConnections!: Table<BrokerConnection>
   accountSnapshots!: Table<BrokerAccountSnapshot>
+  brokerEvents!: Table<BrokerConnectionEvent>
 
   constructor() {
     super('TradingJournalDB')
@@ -23,6 +24,13 @@ export class TradingJournalDB extends Dexie {
       settings: '++id',
       brokerConnections: 'id, brokerId, status, environment, accountId, updatedAt',
       accountSnapshots: 'id, brokerId, accountId, environment, retrievedAt',
+    })
+    this.version(4).stores({
+      trades: 'id, createdAt, entryDate, exitDate, symbol, assetClass, direction, status, strategy, pnl, source',
+      settings: '++id',
+      brokerConnections: 'id, brokerId, status, environment, accountId, updatedAt',
+      accountSnapshots: 'id, brokerId, accountId, environment, retrievedAt',
+      brokerEvents: 'id, brokerId, accountId, operation, createdAt',
     })
   }
 }
@@ -91,4 +99,28 @@ export async function getLatestAccountSnapshot(brokerId: string, accountId: stri
     .filter(row => row.brokerId === brokerId && row.environment === environment)
     .toArray()
   return rows.sort((a, b) => a.retrievedAt.localeCompare(b.retrievedAt)).at(-1)
+}
+
+export async function listAccountSnapshots() {
+  return db.accountSnapshots.toArray()
+}
+
+export async function logBrokerEvent(event: Omit<BrokerConnectionEvent, 'id' | 'createdAt'> & { id?: string; createdAt?: string }) {
+  const row: BrokerConnectionEvent = {
+    id: event.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+    createdAt: event.createdAt ?? new Date().toISOString(),
+    brokerId: event.brokerId,
+    accountId: event.accountId,
+    operation: event.operation,
+    result: event.result,
+    message: event.message,
+    errorCode: event.errorCode,
+    correlationId: event.correlationId,
+  }
+  await db.brokerEvents.put(row)
+  return row
+}
+
+export async function listRecentBrokerEvents(limit = 20) {
+  return db.brokerEvents.orderBy('createdAt').reverse().limit(limit).toArray()
 }

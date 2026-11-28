@@ -5,9 +5,9 @@ import { listRegisteredAdapters, hasBrokerAdapter } from './registry'
 
 describe('broker adapter contract', () => {
   it('registers only verified server-side adapters', () => {
-    expect(listRegisteredAdapters().sort()).toEqual(['exness', 'mt4', 'mt5', 'oanda'])
+    expect(listRegisteredAdapters().sort()).toEqual(['binance', 'bybit', 'exness', 'mt4', 'mt5', 'oanda'])
     expect(hasBrokerAdapter('deriv')).toBe(false)
-    expect(hasBrokerAdapter('binance')).toBe(false)
+    expect(hasBrokerAdapter('ctrader')).toBe(false)
   })
 
   it('exposes OANDA execution and sync capabilities honestly', () => {

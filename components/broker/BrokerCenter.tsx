@@ -1,13 +1,15 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Link2, RefreshCw, Search, ShieldCheck, Trash2, Unlink } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Link2, RefreshCw, Search, ShieldCheck, Stethoscope, Trash2, Unlink } from 'lucide-react'
 import { BROKER_CATALOG, BrokerCatalogEntry } from '@/lib/broker/core'
-import { db, getSettings, updateSettings, upsertAccountSnapshot } from '@/lib/db'
-import type { BrokerConnection, BrokerConnectionStatus, BrokerConnectionType } from '@/types'
+import { integrationLabel, mapConnectionStatus, mapTestResultToUiStatus, providerKind } from '@/lib/broker/status'
+import { db, getSettings, updateSettings, upsertAccountSnapshot, listAccountSnapshots, logBrokerEvent, listRecentBrokerEvents } from '@/lib/db'
+import type { BrokerAccountSnapshot, BrokerConnection, BrokerConnectionEvent, BrokerConnectionStatus, BrokerConnectionType } from '@/types'
 import { v4 as uuidv4 } from 'uuid'
 import { DerivAccountPanel } from './DerivAccountPanel'
 import { BrokerOrderForm } from './BrokerOrderForm'
+import { AccountSnapshotsPanel } from './AccountSnapshotsPanel'
 import { getExecutionSecretHeaders, readExecutionSecretSession, setExecutionSecretSession } from '@/lib/broker/client-execution-headers'
 
 const DERIV_SESSION_APP_ID_KEY = 'smrt-deriv-app-id-session'
@@ -66,6 +68,17 @@ export function BrokerCenter() {
     currency?: string
   } | null>(null)
   const [executionSecret, setExecutionSecret] = useState('')
+  const [snapshots, setSnapshots] = useState<BrokerAccountSnapshot[]>([])
+  const [events, setEvents] = useState<BrokerConnectionEvent[]>([])
+  const [diagnoseReport, setDiagnoseReport] = useState('')
+  const [diagnosing, setDiagnosing] = useState(false)
+  const [renameDraft, setRenameDraft] = useState<Record<string, string>>({})
+
+  const refreshLocalData = async () => {
+    setConnections(await db.brokerConnections.toArray())
+    setSnapshots(await listAccountSnapshots())
+    setEvents(await listRecentBrokerEvents(12))
+  }
 
   const refreshOandaStatus = async () => {
     try {
@@ -106,7 +119,7 @@ export function BrokerCenter() {
   }
 
   useEffect(() => {
-    db.brokerConnections.toArray().then(setConnections)
+    void refreshLocalData()
     const session = readDerivSession()
     setExecutionSecret(readExecutionSecretSession())
     getSettings().then(settings => {
@@ -124,8 +137,16 @@ export function BrokerCenter() {
 
   const canTestConnect = selected.integrationStatus === 'real_adapter' || selected.integrationStatus === 'bridge_required'
 
-  const filtered = catalog.filter(entry =>
-    `${entry.name} ${entry.description}`.toLowerCase().includes(query.toLowerCase())
+  const filtered = catalog.filter(entry => {
+    const haystack = `${entry.name} ${entry.description} ${entry.platform} ${providerKind(entry)} ${integrationLabel(entry.integrationStatus)}`.toLowerCase()
+    return haystack.includes(query.toLowerCase())
+  })
+
+  const connectedForSelected = connections.filter(connection => connection.brokerId === selected.id)
+  const selectedUiStatus = mapConnectionStatus(
+    connectedForSelected.find(connection => connection.status === 'connected')?.status,
+    selected,
+    selected.id === 'oanda' ? !!oandaStatus?.configured : selected.integrationStatus !== 'bridge_required',
   )
 
   const selectBroker = (entry: BrokerCatalogEntry) => {
@@ -156,10 +177,14 @@ export function BrokerCenter() {
       const result = await response.json()
       if (!response.ok) {
         setTestResult({ status: result.status || 'connection_error', message: result.message || 'Broker request rejected.' })
+        await logBrokerEvent({ brokerId: selected.id, operation: 'connect', result: 'failure', message: result.message || 'Broker request rejected.', errorCode: result.status })
+        await refreshLocalData()
         return
       }
       if (result.status === 'connected' && !result.accountId) {
         setTestResult({ status: 'synchronization_error', message: 'Broker validation did not return a verified account ID. Connection was not saved.' })
+        await logBrokerEvent({ brokerId: selected.id, operation: 'connect', result: 'failure', message: 'Missing account ID after connect.', errorCode: 'synchronization_error' })
+        await refreshLocalData()
         return
       }
       setTestResult(result)
@@ -221,13 +246,72 @@ export function BrokerCenter() {
           ...(selected.id === 'deriv' ? { derivAppId: derivAppId.trim(), derivToken: undefined } : {}),
         })
         setActiveAccount(nextActive)
-        setConnections(await db.brokerConnections.toArray())
+        await logBrokerEvent({
+          brokerId: connection.brokerId,
+          accountId: connection.accountId,
+          operation: 'connect',
+          result: 'success',
+          message: result.message || 'Connection verified and saved.',
+        })
+        await refreshLocalData()
+      } else {
+        await logBrokerEvent({
+          brokerId: selected.id,
+          accountId: typeof result.accountId === 'string' ? result.accountId : undefined,
+          operation: 'connect',
+          result: 'failure',
+          message: result.message || 'Connection not established.',
+          errorCode: result.status,
+        })
+        await refreshLocalData()
       }
     } catch (error) {
       setTestResult({ status: 'connection_error', message: error instanceof Error ? error.message : 'Connection test failed.' })
     } finally {
       setTesting(false)
     }
+  }
+
+  const diagnoseConnection = async () => {
+    setDiagnosing(true)
+    setDiagnoseReport('')
+    try {
+      const response = await fetch('/api/broker/diagnose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brokerId: selected.id }),
+      })
+      const result = await response.json()
+      const lines = [
+        `${result.status} · ${result.name} · ${result.providerKind}`,
+        `Integration: ${result.integrationLabel}`,
+        `Server configured: ${result.serverConfigured ? 'yes' : 'no'}`,
+        ...(Array.isArray(result.checks) ? result.checks.map((check: { name: string; ok: boolean; detail: string }) => `${check.ok ? 'OK' : 'FAIL'} ${check.name}: ${check.detail}`) : []),
+        result.correlationId ? `Correlation: ${result.correlationId}` : '',
+      ].filter(Boolean)
+      setDiagnoseReport(lines.join('\n'))
+      await logBrokerEvent({
+        brokerId: selected.id,
+        accountId: typeof result.accountId === 'string' ? result.accountId : undefined,
+        operation: 'diagnose',
+        result: response.ok && result.status === 'CONNECTED' ? 'success' : 'failure',
+        message: lines[0],
+        correlationId: result.correlationId,
+        errorCode: result.status,
+      })
+      await refreshLocalData()
+    } catch (error) {
+      setDiagnoseReport(error instanceof Error ? error.message : 'Diagnose failed.')
+    } finally {
+      setDiagnosing(false)
+    }
+  }
+
+  const renameConnection = async (connection: BrokerConnection) => {
+    const nextName = (renameDraft[connection.id] ?? connection.nickname ?? '').trim()
+    if (!nextName) return
+    await db.brokerConnections.put({ ...connection, nickname: nextName, updatedAt: new Date().toISOString() })
+    await refreshLocalData()
   }
 
   const activateAccount = async (connection: BrokerConnection) => {
@@ -241,13 +325,18 @@ export function BrokerCenter() {
     const updated = { ...connection, status, updatedAt: new Date().toISOString(), lastSync: status === 'disconnected' ? connection.lastSync : new Date().toISOString() }
     await db.brokerConnections.put(updated)
     if (status === 'disconnected' && activeAccount?.brokerId === connection.brokerId && activeAccount.accountId === connection.accountId && activeAccount.environment === connection.environment) { await updateSettings({ activeBrokerAccount: undefined }); setActiveAccount(null) }
-    setConnections(await db.brokerConnections.toArray())
+    if (status === 'disconnected') {
+      await logBrokerEvent({ brokerId: connection.brokerId, accountId: connection.accountId, operation: 'disconnect', result: 'success', message: 'Connection marked disconnected in SMRT (broker account unchanged).' })
+    }
+    await refreshLocalData()
   }
 
   const removeConnection = async (connection: BrokerConnection) => {
+    if (!confirm(`Remove ${connection.nickname || connection.accountId || connection.brokerName} from SMRT? This does not close or delete the broker account.`)) return
     await db.brokerConnections.delete(connection.id)
     if (activeAccount?.brokerId === connection.brokerId && activeAccount.accountId === connection.accountId && activeAccount.environment === connection.environment) { await updateSettings({ activeBrokerAccount: undefined }); setActiveAccount(null) }
-    setConnections(await db.brokerConnections.toArray())
+    await logBrokerEvent({ brokerId: connection.brokerId, accountId: connection.accountId, operation: 'disconnect', result: 'success', message: 'Association removed from SMRT only.' })
+    await refreshLocalData()
   }
 
   const synchronizeConnection = async (connection: BrokerConnection) => {
@@ -274,8 +363,10 @@ export function BrokerCenter() {
         if (!response.ok) {
           const failed = { ...connection, status: 'synchronization_error' as const, lastSyncStatus: 'failed' as const, lastSyncError: result.error || 'Deriv sync failed', updatedAt: new Date().toISOString() }
           await db.brokerConnections.put(failed)
-          setConnections(await db.brokerConnections.toArray())
+          await refreshLocalData()
           setSyncReport(result.error || 'Deriv synchronization failed.')
+          await logBrokerEvent({ brokerId: connection.brokerId, accountId: connection.accountId, operation: 'synchronize', result: 'failure', message: result.error || 'Deriv sync failed.', errorCode: 'synchronization_error' })
+          await refreshLocalData()
           return
         }
         await upsertAccountSnapshot({
@@ -299,8 +390,9 @@ export function BrokerCenter() {
           updatedAt: new Date().toISOString(),
         }
         await db.brokerConnections.put(refreshed)
-        setConnections(await db.brokerConnections.toArray())
         setSyncReport(`Deriv synchronized · balance ${result.balance} ${result.currency} · positions ${result.positionsCount ?? 0}`)
+        await logBrokerEvent({ brokerId: connection.brokerId, accountId: connection.accountId, operation: 'synchronize', result: 'success', message: `Deriv synchronized · ${result.balance} ${result.currency}` })
+        await refreshLocalData()
         return
       }
 
@@ -323,8 +415,10 @@ export function BrokerCenter() {
           updatedAt: new Date().toISOString(),
         }
         await db.brokerConnections.put(failed)
-        setConnections(await db.brokerConnections.toArray())
+        await refreshLocalData()
         setSyncReport(failed.lastSyncError || 'Synchronization failed.')
+        await logBrokerEvent({ brokerId: connection.brokerId, accountId: connection.accountId, operation: 'synchronize', result: 'failure', message: failed.lastSyncError || 'Synchronization failed.', errorCode: 'failed' })
+        await refreshLocalData()
         return
       }
       await upsertAccountSnapshot({
@@ -354,8 +448,15 @@ export function BrokerCenter() {
         updatedAt: new Date().toISOString(),
       }
       await db.brokerConnections.put(refreshed)
-      setConnections(await db.brokerConnections.toArray())
       setSyncReport(`${String(result.status).toUpperCase()} · balance ${result.balance.balance} ${result.balance.currency}${result.balance.equity != null ? ` · equity ${result.balance.equity}` : ''}`)
+      await logBrokerEvent({
+        brokerId: connection.brokerId,
+        accountId: connection.accountId,
+        operation: 'synchronize',
+        result: result.status === 'partial' ? 'partial' : 'success',
+        message: `Sync ${result.status} · ${result.balance.balance} ${result.balance.currency}`,
+      })
+      await refreshLocalData()
     } catch (error) {
       setSyncReport(error instanceof Error ? error.message : 'Synchronization failed.')
     } finally {
@@ -397,7 +498,7 @@ export function BrokerCenter() {
       if (result.status === 'connected') {
         const refreshed = { ...connection, status: 'connected' as const, accountId: result.accountId || connection.accountId, server: result.server || connection.server, lastSync: result.checkedAt || new Date().toISOString(), updatedAt: new Date().toISOString() }
         await db.brokerConnections.put(refreshed)
-        setConnections(await db.brokerConnections.toArray())
+        await refreshLocalData()
       }
     } catch (error) {
       setTestResult({ status: 'connection_error', message: error instanceof Error ? error.message : 'Reconnect failed.' })
@@ -460,25 +561,35 @@ export function BrokerCenter() {
           </div>
 
           <div className="space-y-1">
-            {filtered.map(entry => (
-              <button key={entry.id} onClick={() => selectBroker(entry)}
-                className={`w-full rounded-md border px-3 py-3 text-left ${selected.id === entry.id ? 'border-accent/30 bg-brand-soft' : 'border-transparent hover:border-border hover:bg-white/[0.025]'}`}>
-                <div className="text-xs font-semibold text-white">{entry.name}</div>
-                <div className="mt-1 text-[9px] font-mono uppercase text-muted">{entry.integrationStatus.replaceAll('_', ' ')}</div>
-              </button>
-            ))}
+            {filtered.map(entry => {
+              const linked = connections.filter(connection => connection.brokerId === entry.id)
+              const online = linked.some(connection => connection.status === 'connected')
+              return (
+                <button key={entry.id} onClick={() => selectBroker(entry)}
+                  className={`w-full rounded-md border px-3 py-3 text-left ${selected.id === entry.id ? 'border-accent/30 bg-brand-soft' : 'border-transparent hover:border-border hover:bg-white/[0.025]'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-white">{entry.name}</div>
+                    <span className="font-mono text-[8px] uppercase text-muted">{providerKind(entry)}</span>
+                  </div>
+                  <div className="mt-1 text-[9px] font-mono uppercase text-muted">{integrationLabel(entry.integrationStatus)}</div>
+                  <div className="mt-1 text-[9px] font-mono text-muted">{linked.length} account(s) · {online ? 'online' : 'offline'}</div>
+                </button>
+              )
+            })}
           </div>
         </aside>
 
         <section className="workstation-panel p-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="workstation-label">Selected broker</div>
+              <div className="workstation-label">Selected provider · {providerKind(selected)}</div>
               <h2 className="mt-2 text-lg font-semibold text-white">{selected.name}</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted">{selected.description}</p>
+              <div className="mt-2 font-mono text-[9px] uppercase text-accent">Lifecycle · {selectedUiStatus.replaceAll('_', ' ')}</div>
+              {testResult && <div className="mt-1 font-mono text-[9px] text-muted">Last test · {mapTestResultToUiStatus(testResult.status).replaceAll('_', ' ')}</div>}
             </div>
             <div className={`rounded-md border px-2 py-1 text-[9px] font-mono uppercase ${selected.integrationStatus === 'real_adapter' ? 'border-[#2ad39b]/20 text-[#2ad39b]' : 'border-gold/20 text-gold'}`}>
-              {selected.integrationStatus.replaceAll('_', ' ')}
+              {integrationLabel(selected.integrationStatus)}
             </div>
           </div>
 
@@ -560,12 +671,28 @@ export function BrokerCenter() {
             ))}
           </div>
 
-          <button onClick={testConnection} disabled={testing || !canTestConnect} className="mt-4 flex h-9 items-center gap-2 rounded-md bg-accent px-4 text-xs font-bold text-[#090c10] disabled:opacity-50">
-            {testing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
-            {canTestConnect ? 'Test & connect' : 'Adapter pending'}
-          </button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button onClick={testConnection} disabled={testing || !canTestConnect} className="flex h-9 items-center gap-2 rounded-md bg-accent px-4 text-xs font-bold text-[#090c10] disabled:opacity-50">
+              {testing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
+              {canTestConnect ? 'Test & connect' : 'Adapter pending'}
+            </button>
+            <button onClick={diagnoseConnection} disabled={diagnosing} className="flex h-9 items-center gap-2 rounded-md border border-border px-4 text-xs font-mono text-muted hover:text-white disabled:opacity-50">
+              {diagnosing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Stethoscope className="h-3.5 w-3.5" />}
+              Diagnose
+            </button>
+          </div>
           {!canTestConnect && (
             <p className="mt-2 text-[10px] text-[#f2bd66]">Catalog placeholder only — no verified API adapter is registered for this broker.</p>
+          )}
+          {selected.capabilities.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1">
+              {selected.capabilities.map(capability => (
+                <span key={capability} className="rounded border border-border px-2 py-0.5 font-mono text-[8px] uppercase text-muted">{capability.replaceAll('_', ' ')}</span>
+              ))}
+            </div>
+          )}
+          {diagnoseReport && (
+            <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-border bg-[#090c10] px-3 py-2 text-[10px] leading-relaxed text-muted">{diagnoseReport}</pre>
           )}
 
           {testResult && (
@@ -594,6 +721,15 @@ export function BrokerCenter() {
                     {connection.accountId && <div className="mt-1 text-[10px] font-mono text-muted">Account ID: {connection.accountId}</div>}
                     {connection.lastSync && <div className="mt-1 text-[10px] font-mono text-muted">Last sync: {new Date(connection.lastSync).toLocaleString()} · {connection.lastSyncStatus || 'n/a'}</div>}
                     {activeAccount?.brokerId === connection.brokerId && activeAccount.accountId === connection.accountId && activeAccount.environment === connection.environment && <div className="mt-2 inline-flex rounded border border-[#2ad39b]/20 bg-[#2ad39b]/10 px-2 py-1 text-[9px] font-mono text-[#2ad39b]">ACTIVE TRADING ACCOUNT</div>}
+                    <div className="mt-2 flex gap-1">
+                      <input
+                        value={renameDraft[connection.id] ?? connection.nickname ?? ''}
+                        onChange={event => setRenameDraft(prev => ({ ...prev, [connection.id]: event.target.value }))}
+                        placeholder="Nickname in SMRT"
+                        className="market-input h-8 text-[10px]"
+                      />
+                      <button type="button" onClick={() => void renameConnection(connection)} className="rounded-md border border-border px-2 text-[9px] font-mono text-muted hover:text-white">Rename</button>
+                    </div>
                   </div>
                   <button onClick={() => removeConnection(connection)} className="text-muted hover:text-[#f06a6a]" aria-label="Remove connection"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
@@ -620,6 +756,28 @@ export function BrokerCenter() {
         </aside>
       </div>
 
+
+      <AccountSnapshotsPanel snapshots={snapshots} connections={connections} onSync={synchronizeConnection} syncing={syncing} />
+
+      {events.length > 0 && (
+        <section className="workstation-panel p-4">
+          <div className="workstation-label">Connection event log</div>
+          <div className="mt-3 space-y-2">
+            {events.map(event => (
+              <div key={event.id} className="rounded border border-border px-3 py-2 text-[10px] text-muted">
+                <span className="font-mono text-white">{event.operation.toUpperCase()}</span>
+                {' · '}
+                <span className="font-mono">{event.result}</span>
+                {' · '}
+                {event.brokerId}
+                {event.accountId ? ` / ${event.accountId}` : ''}
+                <div className="mt-1">{event.message}</div>
+                <div className="mt-1 font-mono text-[9px]">{new Date(event.createdAt).toLocaleString()}{event.correlationId ? ` · ${event.correlationId}` : ''}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {activeAccount?.brokerId === 'deriv' && (
         <DerivAccountPanel appId={derivAppId} token={derivToken} accountId={activeAccount.accountId} environment={activeAccount.environment} />

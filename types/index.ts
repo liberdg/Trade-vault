@@ -178,3 +178,16 @@ export interface BrokerAccountSnapshot {
   incomplete: boolean
   errors?: string[]
 }
+
+/** Structured connection diagnostic / sync log — never stores secrets. */
+export interface BrokerConnectionEvent {
+  id: string
+  brokerId: string
+  accountId?: string
+  operation: 'connect' | 'disconnect' | 'reconnect' | 'synchronize' | 'diagnose' | 'close_all' | 'order'
+  result: 'success' | 'partial' | 'failure'
+  message: string
+  errorCode?: string
+  correlationId?: string
+  createdAt: string
+}

@@ -263,8 +263,38 @@ export async function POST(request: NextRequest) {
     else if (brokerId === 'exness' && connectionType === 'mt5_bridge') result = await testMtBridge('mt5')
     else if (brokerId === 'exness' && connectionType === 'official_api') {
       result = { status: 'permission_error', message: 'Exness official API eligibility and credentials must be provided through a verified Exness API integration. Standard MT accounts are not assumed eligible.' }
-    } else if (connectionType === 'exchange_api' || connectionType === 'ctrader_api' || connectionType === 'oauth') {
-      result = { status: 'disconnected', message: 'This broker has no verified adapter yet. Test & connect is disabled until an authenticated demo integration passes.' }
+    } else if ((brokerId === 'binance' || brokerId === 'bybit') && connectionType === 'exchange_api') {
+      const { getBrokerAdapter } = await import('@/lib/broker/registry')
+      try {
+        const adapter = getBrokerAdapter(brokerId as string)
+        const validation = await adapter.validateConnection()
+        if (!validation.ok || !validation.accountId) {
+          result = { status: 'authentication_error', message: validation.message }
+        } else {
+          const environmentHint = brokerId === 'binance' || brokerId === 'bybit' ? 'real' : environment
+          if (environment === 'demo') {
+            result = {
+              status: 'account_environment_mismatch',
+              message: `${String(brokerId).toUpperCase()} server API keys authenticate the live exchange account. Select REAL / LIVE to connect, or use the exchange testnet with dedicated testnet keys (not configured here).`,
+              accountId: validation.accountId,
+            }
+          } else {
+            result = {
+              status: 'connected',
+              message: validation.message,
+              accountId: validation.accountId,
+              environment: environmentHint,
+            }
+          }
+        }
+      } catch (error) {
+        result = {
+          status: 'disconnected',
+          message: error instanceof Error ? error.message : 'Exchange adapter validation failed.',
+        }
+      }
+    } else if (connectionType === 'ctrader_api' || connectionType === 'oauth') {
+      result = { status: 'disconnected', message: 'cTrader OAuth adapter is not verified yet. Configure official Open API credentials before connecting.' }
     } else {
       result = { status: 'disconnected', message: 'This broker or connection method has no verified adapter configured.' }
     }
