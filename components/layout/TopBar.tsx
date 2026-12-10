@@ -34,7 +34,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="h-16 shrink-0 border-b border-border bg-[#0b0e12] flex items-center px-4 gap-3 lg:px-5">
+      <header className="h-16 shrink-0 border-b border-border bg-[#0B111A] flex items-center px-4 gap-3 lg:px-5">
         <div className="hidden min-w-[150px] sm:block">
           <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted">Workspace</div>
           <div className="mt-0.5 text-sm font-semibold text-white">{title}</div>
@@ -51,21 +51,21 @@ export function TopBar() {
               }
             }}
             placeholder="Search symbol"
-            className="w-full rounded-md border border-border bg-[#090c10] py-2 pl-9 pr-4 text-xs text-white placeholder:text-muted focus:border-accent/40 focus:outline-none"
+            className="w-full rounded-md border border-border bg-[#080C12] py-2 pl-9 pr-4 text-xs text-white placeholder:text-muted focus:border-accent/40 focus:outline-none"
           />
         </div>
         <div className={`hidden items-center gap-2 rounded-md border px-2.5 py-1.5 font-mono text-[10px] sm:flex ${
-          marketAvailable === true ? 'border-[#2ad39b]/20 text-[#2ad39b]' : 'border-border text-muted'
+          marketAvailable === true ? 'border-[#20C997]/20 text-[#20C997]' : 'border-border text-muted'
         }`}>
           {marketAvailable === true
-            ? <span className="h-1.5 w-1.5 rounded-full bg-[#2ad39b]" />
+            ? <span className="h-1.5 w-1.5 rounded-full bg-[#20C997]" />
             : <WifiOff className="h-3 w-3" />}
           {marketAvailable === true ? 'MARKET DATA LIVE' : marketAvailable === false ? 'MARKET DATA OFFLINE' : 'CHECKING DATA'}
         </div>
         <motion.button
           whileTap={{ scale: 0.98 }}
           onClick={() => setShowForm(true)}
-          className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-bold text-[#090c10]"
+          className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-bold text-[#080C12]"
         >
           <Plus className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">New trade</span>

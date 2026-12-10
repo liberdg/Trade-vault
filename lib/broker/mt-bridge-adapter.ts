@@ -1,4 +1,5 @@
 import type {
+  AccountEnvironment,
   BrokerAccountIdentity,
   BrokerAdapter,
   BrokerBalanceSnapshot,
@@ -42,6 +43,16 @@ async function bridgeFetch(baseUrl: string, token: string, path: string) {
   })
   const body = await response.json().catch(() => null)
   return { response, body }
+}
+
+/** MT5 ACCOUNT_TRADE_MODE: 0 demo, 1 contest (demo-equivalent), 2 real. Accepts string labels too. */
+export function parseBridgeEnvironment(body: Record<string, unknown> | null | undefined): AccountEnvironment | undefined {
+  const label = typeof body?.environment === 'string' ? body.environment.toLowerCase() : undefined
+  if (label === 'demo' || label === 'real' || label === 'live') return label === 'demo' ? 'demo' : 'real'
+  const mode = body?.tradeMode ?? body?.trade_mode
+  if (mode === 0 || mode === 1 || mode === '0' || mode === '1' || String(mode).toLowerCase() === 'demo' || String(mode).toLowerCase() === 'contest') return 'demo'
+  if (mode === 2 || mode === '2' || String(mode).toLowerCase() === 'real') return 'real'
+  return undefined
 }
 
 export class MtBridgeAdapter implements BrokerAdapter {
@@ -89,28 +100,33 @@ export class MtBridgeAdapter implements BrokerAdapter {
   async getAccounts(): Promise<BrokerAccountIdentity[]> {
     const validation = await this.validateConnection()
     if (!validation.ok || !validation.accountId) return []
-    const balance = await this.getBalance(validation.accountId).catch(() => undefined)
+    const snapshot = await this.getAccountSnapshot(validation.accountId).catch(() => undefined)
     return [{
       brokerId: this.brokerId,
       accountId: validation.accountId,
-      environment: 'demo',
-      currency: balance?.currency,
+      environment: snapshot?.environment ?? 'demo',
+      currency: snapshot?.balance.currency,
       platform: this.brokerId === 'mt4' ? 'mt4' : 'mt5',
     }]
   }
 
   async getAccountDetails(accountId: string): Promise<BrokerAccountIdentity> {
-    const balance = await this.getBalance(accountId)
+    const { balance, environment } = await this.getAccountSnapshot(accountId)
     return {
       brokerId: this.brokerId,
       accountId,
-      environment: 'demo',
+      environment,
       currency: balance.currency,
       platform: this.brokerId === 'mt4' ? 'mt4' : 'mt5',
     }
   }
 
   async getBalance(accountId: string): Promise<BrokerBalanceSnapshot> {
+    return (await this.getAccountSnapshot(accountId)).balance
+  }
+
+  /** Reads /account once and derives the account environment from the bridge's reported trade mode. */
+  async getAccountSnapshot(accountId: string): Promise<{ balance: BrokerBalanceSnapshot; environment: AccountEnvironment }> {
     const { url, token, label } = this.requireConfig()
     const { response, body } = await bridgeFetch(url, token, '/account')
     if (!response.ok) throw new BrokerConnectionError(`${label} account endpoint returned HTTP ${response.status}.`)
@@ -123,17 +139,24 @@ export class MtBridgeAdapter implements BrokerAdapter {
     if (balance === undefined || !currency) {
       throw new BrokerConnectionError(`${label} returned incomplete account data.`, 'synchronization_error')
     }
+    const environment = parseBridgeEnvironment(body)
+    if (!environment) {
+      throw new BrokerConnectionError(`${label} bridge did not report demo/real trade mode. Environment cannot be verified.`, 'synchronization_error')
+    }
     return {
-      balance,
-      equity,
-      floatingPnl: numeric(body?.profit),
-      usedMargin: numeric(body?.margin),
-      freeMargin: numeric(body?.freeMargin),
-      marginLevel: numeric(body?.marginLevel),
-      leverage: numeric(body?.leverage),
-      currency,
-      retrievedAt: new Date().toISOString(),
-      source: `${this.brokerId}.bridge.account`,
+      environment,
+      balance: {
+        balance,
+        equity,
+        floatingPnl: numeric(body?.profit),
+        usedMargin: numeric(body?.margin),
+        freeMargin: numeric(body?.freeMargin),
+        marginLevel: numeric(body?.marginLevel),
+        leverage: numeric(body?.leverage),
+        currency,
+        retrievedAt: new Date().toISOString(),
+        source: `${this.brokerId}.bridge.account`,
+      },
     }
   }
 
@@ -147,7 +170,8 @@ export class MtBridgeAdapter implements BrokerAdapter {
     const errors: string[] = []
     try {
       const { url, token, label } = this.requireConfig()
-      const balance = await this.getBalance(accountId)
+      const { balance, environment } = await this.getAccountSnapshot(accountId)
+      account.environment = environment
       account.currency = balance.currency
       account.server = undefined
 

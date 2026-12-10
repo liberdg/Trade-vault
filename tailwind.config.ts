@@ -14,18 +14,18 @@ const config: Config = {
         mono: ['var(--font-mono)', 'monospace'],
       },
       colors: {
-        void: '#090c10',
-        surface: '#0d1117',
-        panel: '#11161d',
-        border: '#20262e',
-        muted: '#69727f',
-        accent: '#77a9ff',
-        'accent-dim': '#0099bb',
-        bull: '#00ff88',
-        bear: '#ff3355',
-        gold: '#ffd700',
-        'bull-dim': '#003322',
-        'bear-dim': '#330011',
+        void: '#080C12',
+        surface: '#101824',
+        panel: '#141F2D',
+        border: '#202D3C',
+        muted: '#8D9BAE',
+        accent: '#438BFF',
+        'accent-dim': '#2864C8',
+        bull: '#20C997',
+        bear: '#F06470',
+        gold: '#E9A23B',
+        'bull-dim': '#0F2F28',
+        'bear-dim': '#341A20',
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
@@ -35,8 +35,8 @@ const config: Config = {
       },
       keyframes: {
         glow: {
-          from: { textShadow: '0 0 10px #00d4ff, 0 0 20px #00d4ff' },
-          to: { textShadow: '0 0 20px #00d4ff, 0 0 40px #00d4ff, 0 0 60px #00d4ff' },
+          from: { textShadow: '0 0 10px #438BFF, 0 0 20px #438BFF' },
+          to: { textShadow: '0 0 20px #438BFF, 0 0 40px #438BFF, 0 0 60px #438BFF' },
         },
         float: {
           '0%, 100%': { transform: 'translateY(0px)' },
@@ -48,8 +48,8 @@ const config: Config = {
         }
       },
       backgroundImage: {
-        'grid-pattern': `linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px)`,
-        'radial-glow': 'radial-gradient(ellipse at center, rgba(0, 212, 255, 0.1) 0%, transparent 70%)',
+        'grid-pattern': `linear-gradient(rgba(67, 139, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(67, 139, 255, 0.03) 1px, transparent 1px)`,
+        'radial-glow': 'radial-gradient(ellipse at center, rgba(67, 139, 255, 0.1) 0%, transparent 70%)',
       },
     },
   },

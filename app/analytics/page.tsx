@@ -6,7 +6,7 @@ import { useTradingStore } from '@/store/tradingStore'
 import { computeAnalytics, getAssetPerformance, getEmotionAnalysis, getDailyStats, generateInsights } from '@/lib/analytics'
 import { Brain, TrendingUp, Target, Zap } from 'lucide-react'
 
-const RCOLORS = ['#00d4ff', '#00ff88', '#ffd700', '#ff3355', '#ff8800', '#aa44ff']
+const RCOLORS = ['#438BFF', '#20C997', '#E9A23B', '#F06470', '#E9A23B', '#aa44ff']
 
 export default function AnalyticsPage() {
   const { trades, settings } = useTradingStore()
@@ -86,12 +86,12 @@ export default function AnalyticsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={monthlyPnl}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,45,61,0.6)" />
-                  <XAxis dataKey="month" tick={{ fill: '#6b8fa8', fontSize: 10, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: '#6b8fa8', fontSize: 10, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="month" tick={{ fill: '#8D9BAE', fontSize: 10, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: '#8D9BAE', fontSize: 10, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
                   <Tooltip content={<CustomTooltip />} />
                   <Bar dataKey="pnl" name="P&L" radius={[4, 4, 0, 0]}>
                     {monthlyPnl.map((entry, i) => (
-                      <Cell key={i} fill={entry.pnl >= 0 ? '#00ff88' : '#ff3355'} />
+                      <Cell key={i} fill={entry.pnl >= 0 ? '#20C997' : '#F06470'} />
                     ))}
                   </Bar>
                 </BarChart>

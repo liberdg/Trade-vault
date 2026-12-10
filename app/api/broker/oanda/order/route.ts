@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { calculateBrokerRisk } from '@/lib/broker/risk-engine'
 import { assertExecutionAuthorized } from '@/lib/broker/execution-guard'
+import { buildClientOrderId, classifyOandaOrderResult, classifyOandaOrderState, isPriceFresh } from '@/lib/broker/oanda-order-state'
+import { randomUUID } from 'crypto'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -28,7 +30,7 @@ async function oandaFetch(baseUrl: string, token: string, path: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = assertExecutionAuthorized(request)
+  const auth = assertExecutionAuthorized(request, { requireSecret: true })
   if (!auth.ok) return NextResponse.json({ error: auth.message }, { status: auth.status })
 
   const token = process.env.OANDA_API_TOKEN
@@ -89,6 +91,12 @@ export async function POST(request: NextRequest) {
     if (!accountCurrency || balance === null || equity === null || !specsRaw || bid === null || ask === null) {
       return NextResponse.json({ error: 'Live account, instrument, or price metadata is incomplete. Risk validation was blocked.' }, { status: 502 })
     }
+    if (prices?.tradeable !== true) {
+      return NextResponse.json({ error: 'OANDA reports this instrument is not tradeable right now. Order blocked.' }, { status: 422 })
+    }
+    if (!isPriceFresh(prices?.time, Date.now())) {
+      return NextResponse.json({ error: 'OANDA price is stale or missing a timestamp. Order blocked to avoid sizing on old prices.' }, { status: 422 })
+    }
     if (quoteCurrency !== accountCurrency) {
       return NextResponse.json({ error: `Risk conversion from ${quoteCurrency} to ${accountCurrency} is not verified yet. Order blocked to avoid inaccurate risk.` }, { status: 422 })
     }
@@ -141,41 +149,58 @@ export async function POST(request: NextRequest) {
       }, { status: 422 })
     }
 
-    const order: Record<string, unknown> = { type: 'MARKET', instrument, units: String(signedUnits) }
+    const clientOrderId = buildClientOrderId(randomUUID())
+    const order: Record<string, unknown> = {
+      type: 'MARKET',
+      instrument,
+      units: String(signedUnits),
+      clientExtensions: { id: clientOrderId, tag: 'smrt-trading-analytics' },
+    }
     order.stopLossOnFill = { timeInForce: 'GTC', distance: String(validatedStopLossDistance) }
     if (validatedTakeProfitDistance !== undefined) order.takeProfitOnFill = { timeInForce: 'GTC', distance: String(validatedTakeProfitDistance) }
-    const response = await fetch(`${baseUrl}/v3/accounts/${encodeURIComponent(accountId)}/orders`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'Accept-Datetime-Format': 'RFC3339' },
-      body: JSON.stringify({ order }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(15000),
-    })
-    const result = await response.json()
-    if (!response.ok) return NextResponse.json({ error: result.errorMessage || 'OANDA rejected the order.', detail: result, risk, accountCurrency }, { status: response.status })
 
-    // Distinguish broker-confirmed fill / acceptance from a bare HTTP 201.
-    const orderCreate = result.orderCreateTransaction
-    const orderFill = result.orderFillTransaction
-    const orderCancel = result.orderCancelTransaction
-    const orderReject = result.orderRejectTransaction
-    let orderStatus: 'submitted' | 'accepted' | 'filled' | 'canceled' | 'rejected' | 'uncertain' = 'submitted'
-    if (orderReject) orderStatus = 'rejected'
-    else if (orderFill) orderStatus = 'filled'
-    else if (orderCancel) orderStatus = 'canceled'
-    else if (orderCreate) orderStatus = 'accepted'
-    else orderStatus = 'uncertain'
-
-    if (orderStatus === 'uncertain') {
+    // Submission outcome is uncertain on timeout, network failure, or an unparseable response:
+    // the order may already have reached OANDA. Look it up by client ID instead of guessing.
+    const uncertain = async (reason: string, httpStatus: number) => {
+      const lookup = await lookupClientOrder(baseUrl, token, accountId, clientOrderId)
       return NextResponse.json({
-        error: 'OANDA accepted the HTTP request but did not return a recognizable create/fill transaction. Order state is uncertain — verify the account before retrying.',
+        error: `${reason} Verify the account before retrying; a retry may duplicate the order.`,
+        orderStatus: 'uncertain',
+        clientOrderId,
+        brokerState: lookup,
         environment,
         accountId,
         accountCurrency,
         risk,
-        result,
-        orderStatus,
-      }, { status: 502 })
+      }, { status: httpStatus })
+    }
+
+    let response: Response
+    try {
+      response = await fetch(`${baseUrl}/v3/accounts/${encodeURIComponent(accountId)}/orders`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'Accept-Datetime-Format': 'RFC3339' },
+        body: JSON.stringify({ order }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      })
+    } catch (error) {
+      return uncertain(`Order submission did not complete (${error instanceof Error ? error.message : 'network error'}).`, 502)
+    }
+    const result = await response.json().catch(() => null) as Record<string, unknown> | null
+    if (!response.ok) {
+      if (!result) return uncertain(`OANDA returned HTTP ${response.status} without a readable body.`, 502)
+      return NextResponse.json({ error: result.errorMessage || 'OANDA rejected the order.', detail: result, risk, accountCurrency }, { status: response.status })
+    }
+    if (!result) return uncertain('OANDA returned an unreadable success response.', 502)
+
+    const orderStatus = classifyOandaOrderResult(result)
+    const orderCreate = result.orderCreateTransaction as Record<string, unknown> | undefined
+    const orderFill = result.orderFillTransaction as Record<string, unknown> | undefined
+    const orderReject = result.orderRejectTransaction as Record<string, unknown> | undefined
+
+    if (orderStatus === 'uncertain') {
+      return uncertain('OANDA accepted the HTTP request but did not return a recognizable create/fill transaction.', 502)
     }
     if (orderStatus === 'rejected') {
       return NextResponse.json({
@@ -196,12 +221,32 @@ export async function POST(request: NextRequest) {
       risk,
       result,
       orderStatus,
+      clientOrderId,
       brokerOrderId: orderCreate?.id ?? orderFill?.orderID ?? orderFill?.id,
       fillPrice: orderFill?.price ? Number(orderFill.price) : undefined,
       filledUnits: orderFill?.units ? Number(orderFill.units) : undefined,
-      verified: orderStatus === 'filled' || orderStatus === 'accepted',
+      // Verified only when OANDA confirmed a fill transaction; an accepted-but-unfilled order is not verified.
+      verified: orderStatus === 'filled',
     })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Order submission or risk validation failed.' }, { status: 502 })
+  }
+}
+
+/** Finds an order by client extension ID. Returns a state summary; never throws. */
+async function lookupClientOrder(baseUrl: string, token: string, accountId: string, clientOrderId: string) {
+  try {
+    const response = await oandaFetch(baseUrl, token, `/v3/accounts/${encodeURIComponent(accountId)}/orders/@${encodeURIComponent(clientOrderId)}`)
+    if (response.status === 404) return { found: false as const, message: 'OANDA has no order with this client ID.' }
+    if (!response.ok) return { found: 'unknown' as const, message: `Lookup returned HTTP ${response.status}.` }
+    const body = await response.json().catch(() => null) as { order?: { id?: string; state?: string } } | null
+    return {
+      found: true as const,
+      orderId: body?.order?.id,
+      rawState: body?.order?.state,
+      status: classifyOandaOrderState(body?.order?.state),
+    }
+  } catch (error) {
+    return { found: 'unknown' as const, message: error instanceof Error ? error.message : 'Lookup failed.' }
   }
 }

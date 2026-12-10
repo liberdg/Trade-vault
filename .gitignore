@@ -43,3 +43,6 @@ next-env.d.ts
 
 # nested accidental clones / worktree leftovers
 /trade-vault/
+
+# Local broker connection store (encrypted credentials)
+.smrt-data/

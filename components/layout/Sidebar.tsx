@@ -32,7 +32,7 @@ export function Sidebar() {
   const openTrades = trades.filter(trade => trade.status === 'OPEN').length
 
   return (
-    <aside className="hidden w-[220px] shrink-0 flex-col border-r border-border bg-[#0b0e12] md:flex">
+    <aside className="hidden w-[220px] shrink-0 flex-col border-r border-border bg-[#0B111A] md:flex">
       {/* Logo */}
       <div className="h-16 px-4 flex items-center border-b border-border">
         <div className="flex items-center gap-3">
@@ -57,7 +57,7 @@ export function Sidebar() {
                 return (
                   <Link key={href} href={href}
                     className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors ${
-                      active ? 'bg-brand-soft text-accent' : 'text-[#9aa3af] hover:bg-white/[0.035] hover:text-white'
+                      active ? 'bg-brand-soft text-accent' : 'text-[#8D9BAE] hover:bg-white/[0.035] hover:text-white'
                     }`}>
                     <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span>{label}</span>
@@ -72,7 +72,7 @@ export function Sidebar() {
 
       {/* Bottom */}
       <div className="border-t border-border p-2">
-        <div className="flex h-10 items-center gap-2 rounded-md px-2 text-xs text-[#9aa3af]">
+        <div className="flex h-10 items-center gap-2 rounded-md px-2 text-xs text-[#8D9BAE]">
           <div className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-panel">
             <UserRound className="h-3.5 w-3.5" />
           </div>

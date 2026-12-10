@@ -9,9 +9,9 @@ import type { Trade } from '@/types'
 interface Props { trade: Trade; onClose: () => void }
 
 const EMOTION_COLORS: Record<string, string> = {
-  confident: '#00ff88', fearful: '#ff8800', greedy: '#ff3355', revenge: '#ff0033',
-  calm: '#00d4ff', anxious: '#ffaa00', fomo: '#ff6633', disciplined: '#00ff88',
-  impulsive: '#ff3355', patient: '#00d4ff',
+  confident: '#20C997', fearful: '#E9A23B', greedy: '#F06470', revenge: '#F06470',
+  calm: '#438BFF', anxious: '#E9A23B', fomo: '#ff6633', disciplined: '#20C997',
+  impulsive: '#F06470', patient: '#438BFF',
 }
 
 export function TradeDetailModal({ trade, onClose }: Props) {

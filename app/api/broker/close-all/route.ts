@@ -9,7 +9,7 @@ export const runtime = 'nodejs'
  * Currently: OANDA open trades via v20. Other brokers remain unsupported.
  */
 export async function POST(request: NextRequest) {
-  const auth = assertExecutionAuthorized(request)
+  const auth = assertExecutionAuthorized(request, { requireSecret: true })
   if (!auth.ok) return NextResponse.json({ status: 'unauthorized', message: auth.message }, { status: auth.status })
 
   let body: Record<string, unknown> = {}

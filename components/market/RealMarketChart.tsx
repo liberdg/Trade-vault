@@ -101,8 +101,8 @@ export function RealMarketChart({ candles, provider, status, retrievedAt, analys
             const tickY = y(tick)
             return (
               <g key={index}>
-                <line x1="0" x2="920" y1={tickY} y2={tickY} stroke="#1a2d3d" strokeWidth="1" strokeDasharray="4 4" />
-                <text x="932" y={tickY + 4} fill="#6b8fa8" fontSize="11" fontFamily="JetBrains Mono">
+                <line x1="0" x2="920" y1={tickY} y2={tickY} stroke="#202D3C" strokeWidth="1" strokeDasharray="4 4" />
+                <text x="932" y={tickY + 4} fill="#8D9BAE" fontSize="11" fontFamily="JetBrains Mono">
                   {tick.toLocaleString('en-US', { maximumFractionDigits: tick < 10 ? 5 : 2 })}
                 </text>
               </g>
@@ -121,8 +121,8 @@ export function RealMarketChart({ candles, provider, status, retrievedAt, analys
             return (
               <g key={`${zone.kind}-${zone.startTime}-${index}`}>
                 <rect x={x} y={zoneTop} width={width} height={Math.max(2, zoneBottom - zoneTop)}
-                  fill={bullish ? '#00ff88' : '#ff3355'} opacity="0.12" stroke={bullish ? '#00ff88' : '#ff3355'} strokeOpacity="0.5" />
-                <text x={x + 4} y={zoneTop + 11} fill={bullish ? '#00ff88' : '#ff3355'} fontSize="9" fontFamily="JetBrains Mono">
+                  fill={bullish ? '#20C997' : '#F06470'} opacity="0.12" stroke={bullish ? '#20C997' : '#F06470'} strokeOpacity="0.5" />
+                <text x={x + 4} y={zoneTop + 11} fill={bullish ? '#20C997' : '#F06470'} fontSize="9" fontFamily="JetBrains Mono">
                   {zone.kind.replace('_', ' ')}
                 </text>
               </g>
@@ -132,20 +132,20 @@ export function RealMarketChart({ candles, provider, status, retrievedAt, analys
           {analysis?.entryZone && (
             <g>
               <rect x="0" y={y(analysis.entryZone.top)} width="920" height={Math.max(2, y(analysis.entryZone.bottom) - y(analysis.entryZone.top))}
-                fill="#00d4ff" opacity="0.08" stroke="#00d4ff" strokeOpacity="0.7" strokeDasharray="6 4" />
-              <text x="8" y={y(analysis.entryZone.top) - 6} fill="#00d4ff" fontSize="10" fontFamily="JetBrains Mono">ENTRY ZONE</text>
+                fill="#438BFF" opacity="0.08" stroke="#438BFF" strokeOpacity="0.7" strokeDasharray="6 4" />
+              <text x="8" y={y(analysis.entryZone.top) - 6} fill="#438BFF" fontSize="10" fontFamily="JetBrains Mono">ENTRY ZONE</text>
             </g>
           )}
           {analysis?.stopLoss !== null && analysis?.stopLoss !== undefined && (
             <g>
-              <line x1="0" x2="920" y1={y(analysis.stopLoss)} y2={y(analysis.stopLoss)} stroke="#ff3355" strokeWidth="1" strokeDasharray="8 5" />
-              <text x="824" y={y(analysis.stopLoss) - 5} fill="#ff3355" fontSize="9" fontFamily="JetBrains Mono">SL</text>
+              <line x1="0" x2="920" y1={y(analysis.stopLoss)} y2={y(analysis.stopLoss)} stroke="#F06470" strokeWidth="1" strokeDasharray="8 5" />
+              <text x="824" y={y(analysis.stopLoss) - 5} fill="#F06470" fontSize="9" fontFamily="JetBrains Mono">SL</text>
             </g>
           )}
           {analysis?.takeProfits.map((price, index) => (
             <g key={price}>
-              <line x1="0" x2="920" y1={y(price)} y2={y(price)} stroke="#00ff88" strokeWidth="1" strokeDasharray="5 5" />
-              <text x="824" y={y(price) - 5} fill="#00ff88" fontSize="9" fontFamily="JetBrains Mono">TP{index + 1}</text>
+              <line x1="0" x2="920" y1={y(price)} y2={y(price)} stroke="#20C997" strokeWidth="1" strokeDasharray="5 5" />
+              <text x="824" y={y(price) - 5} fill="#20C997" fontSize="9" fontFamily="JetBrains Mono">TP{index + 1}</text>
             </g>
           ))}
 
@@ -153,20 +153,20 @@ export function RealMarketChart({ candles, provider, status, retrievedAt, analys
             <polyline
               points={visible.map((candle, index) => `${index * step + step / 2},${y(candle.close)}`).join(' ')}
               fill="none"
-              stroke="#00d4ff"
+              stroke="#438BFF"
               strokeWidth="2"
             />
           ) : visible.map((candle, index) => {
             const x = index * step + step / 2
             const bullish = candle.close >= candle.open
-            const color = bullish ? '#00ff88' : '#ff3355'
+            const color = bullish ? '#20C997' : '#F06470'
             const bodyTop = y(Math.max(candle.open, candle.close))
             const bodyBottom = y(Math.min(candle.open, candle.close))
             const bodyHeight = Math.max(1, bodyBottom - bodyTop)
             return (
               <g key={candle.time}>
                 <line x1={x} x2={x} y1={y(candle.high)} y2={y(candle.low)} stroke={color} strokeWidth="1" />
-                <rect x={x - candleWidth / 2} y={bodyTop} width={candleWidth} height={bodyHeight} fill={bullish ? '#00ff88' : '#ff3355'} opacity="0.9" />
+                <rect x={x - candleWidth / 2} y={bodyTop} width={candleWidth} height={bodyHeight} fill={bullish ? '#20C997' : '#F06470'} opacity="0.9" />
               </g>
             )
           })}
@@ -174,7 +174,7 @@ export function RealMarketChart({ candles, provider, status, retrievedAt, analys
           {visible.filter((_, index) => index === 0 || index === visible.length - 1 || index % Math.ceil(visible.length / 6) === 0).map(candle => {
             const index = visible.findIndex(item => item.time === candle.time)
             return (
-              <text key={candle.time} x={index * step + step / 2} y="350" fill="#6b8fa8" fontSize="10" textAnchor="middle" fontFamily="JetBrains Mono">
+              <text key={candle.time} x={index * step + step / 2} y="350" fill="#8D9BAE" fontSize="10" textAnchor="middle" fontFamily="JetBrains Mono">
                 {format(candle.time, 'dd/MM')}
               </text>
             )

@@ -8,7 +8,7 @@ import toast from 'react-hot-toast'
 import type { Strategy, Goal, Trade } from '@/types'
 import { v4 as uuidv4 } from 'uuid'
 
-const STRATEGY_COLORS = ['#00d4ff', '#00ff88', '#ffd700', '#ff3355', '#ff8800', '#aa44ff', '#ff66aa', '#44ffbb']
+const STRATEGY_COLORS = ['#438BFF', '#20C997', '#E9A23B', '#F06470', '#E9A23B', '#aa44ff', '#ff66aa', '#20C997']
 
 export default function SettingsPage() {
   const { settings, updateSettings, trades } = useTradingStore()

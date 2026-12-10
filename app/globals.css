@@ -8,18 +8,20 @@
   --font-display: 'Manrope';
   --font-body: 'Manrope';
   --font-mono: 'JetBrains Mono';
-  --canvas: #090c10;
-  --canvas-raised: #0d1117;
-  --canvas-elevated: #11161d;
-  --line: #20262e;
-  --line-strong: #2b333d;
-  --text-primary: #f2f4f7;
-  --text-secondary: #9aa3af;
-  --text-tertiary: #69727f;
-  --positive: #2ad39b;
-  --negative: #f06a6a;
-  --brand: #77a9ff;
-  --brand-soft: rgba(119, 169, 255, 0.12);
+  --canvas: #080C12;
+  --canvas-raised: #101824;
+  --canvas-elevated: #141F2D;
+  --line: #202D3C;
+  --line-strong: #2A3848;
+  --text-primary: #EDF3FA;
+  --text-secondary: #8D9BAE;
+  --text-tertiary: #5E6D80;
+  --positive: #20C997;
+  --negative: #F06470;
+  --warning: #E9A23B;
+  --brand: #438BFF;
+  --brand-dim: #2864C8;
+  --brand-soft: rgba(67, 139, 255, 0.12);
 }
 
 * { box-sizing: border-box; }
@@ -33,9 +35,9 @@ body {
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: #080f17; }
-::-webkit-scrollbar-thumb { background: #1a2d3d; border-radius: 2px; }
-::-webkit-scrollbar-thumb:hover { background: #00d4ff44; }
+::-webkit-scrollbar-track { background: #080C12; }
+::-webkit-scrollbar-thumb { background: #202D3C; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #438BFF44; }
 
 /* Grid background */
 .bg-grid { background: var(--canvas); }
@@ -47,7 +49,7 @@ body {
 }
 
 .workstation-label {
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   font-family: var(--font-mono), monospace;
   font-size: 10px;
   font-weight: 600;
@@ -58,7 +60,7 @@ body {
 .workstation-divider { border-color: var(--line); }
 
 /* Glow effects */
-.glow-accent { box-shadow: 0 0 20px rgba(0, 212, 255, 0.15), 0 0 40px rgba(0, 212, 255, 0.05); }
+.glow-accent { box-shadow: 0 0 20px rgba(67, 139, 255, 0.15), 0 0 40px rgba(67, 139, 255, 0.05); }
 .glow-bull { box-shadow: 0 0 20px rgba(0, 255, 136, 0.15); }
 .glow-bear { box-shadow: 0 0 20px rgba(255, 51, 85, 0.15); }
 
@@ -66,7 +68,7 @@ body {
 .glass {
   background: rgba(13, 24, 37, 0.8);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(0, 212, 255, 0.1);
+  border: 1px solid rgba(67, 139, 255, 0.1);
 }
 
 /* Scanline effect */
@@ -85,11 +87,11 @@ body {
 }
 
 /* Number animations */
-.num-up { color: #00ff88; }
-.num-down { color: #ff3355; }
+.num-up { color: #20C997; }
+.num-down { color: #F06470; }
 
 /* Chart overrides */
-.recharts-text { fill: #6b8fa8 !important; font-family: var(--font-mono) !important; font-size: 11px !important; }
+.recharts-text { fill: #8D9BAE !important; font-family: var(--font-mono) !important; font-size: 11px !important; }
 .recharts-cartesian-grid-horizontal line,
 .recharts-cartesian-grid-vertical line { stroke: rgba(26, 45, 61, 0.6) !important; }
 
@@ -100,15 +102,15 @@ body {
 
 .market-input {
   width: 100%;
-  border: 1px solid #1a2d3d;
+  border: 1px solid #202D3C;
   border-radius: 0.5rem;
-  background: #0d1825;
+  background: #141F2D;
   padding: 0.75rem 1rem;
-  color: #e0eaf4;
+  color: #EDF3FA;
   font-family: var(--font-mono), monospace;
   outline: none;
 }
 
 .market-input:focus {
-  border-color: rgba(0, 212, 255, 0.5);
+  border-color: rgba(67, 139, 255, 0.5);
 }

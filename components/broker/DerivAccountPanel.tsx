@@ -62,7 +62,7 @@ export function DerivAccountPanel({ appId, token, accountId, environment }: Prop
   }
 
   return (
-    <section className="mt-4 rounded-lg border border-accent/25 bg-[#090c10] p-3">
+    <section className="mt-4 rounded-lg border border-accent/25 bg-[#080C12] p-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="workstation-label">Deriv account data</div>
@@ -73,7 +73,7 @@ export function DerivAccountPanel({ appId, token, accountId, environment }: Prop
         </button>
       </div>
 
-      {error && <div className="mt-3 flex items-start gap-2 rounded border border-[#f2bd66]/25 bg-[#f2bd66]/5 p-2 text-[11px] text-[#f2bd66]"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{error}</span></div>}
+      {error && <div className="mt-3 flex items-start gap-2 rounded border border-[#E9A23B]/25 bg-[#E9A23B]/5 p-2 text-[11px] text-[#E9A23B]"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{error}</span></div>}
 
       {!snapshot && !error && <p className="mt-3 text-[10px] leading-relaxed text-muted">Refresh to request verified account balance, open positions and recent statement from Deriv. Credentials are sent to the backend for this request and are not persisted by this panel.</p>}
 

@@ -47,7 +47,12 @@ export function BrokerOrderForm({ connected, environment, liveExecutionEnabled }
       })
       const json = await response.json()
       if (!response.ok) throw new Error(json.error || 'OANDA rejected the order')
-      if (!json.verified) throw new Error(json.error || 'Broker did not confirm order acceptance or fill.')
+      if (!json.verified) {
+        if (json.orderStatus === 'accepted') {
+          throw new Error(`OANDA a accepté l'ordre (ID ${json.brokerOrderId ?? json.clientOrderId ?? 'inconnu'}) mais ne l'a pas encore rempli. Ne pas réessayer sans vérifier le compte.`)
+        }
+        throw new Error(json.error || 'Broker did not confirm order acceptance or fill.')
+      }
       const risk = json.risk
       const riskMessage = risk?.estimatedLoss !== undefined
         ? ` · Risque estimé: ${Number(risk.estimatedLoss).toFixed(2)} ${json.accountCurrency} (limite ${maxRiskPercent}% equity)`

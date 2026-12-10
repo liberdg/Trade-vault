@@ -48,12 +48,12 @@ export default function DashboardPage() {
           <h1 className="mt-1 text-xl font-semibold tracking-tight text-white sm:text-2xl">Good to see you, {settings.displayName}</h1>
         </div>
         <div className="hidden items-center gap-2 font-mono text-[10px] text-muted sm:flex">
-          <ShieldCheck className={`h-3.5 w-3.5 ${activeConnection ? 'text-[#2ad39b]' : 'text-muted'}`} />
+          <ShieldCheck className={`h-3.5 w-3.5 ${activeConnection ? 'text-[#20C997]' : 'text-muted'}`} />
           {activeConnection ? `BROKER LINK · ${activeConnection.brokerName.toUpperCase()} · ${activeConnection.environment.toUpperCase()}` : 'LOCAL JOURNAL · BROKER NOT LINKED'}
         </div>
       </div>
 
-      <div className="rounded border border-[#f2bd66]/25 bg-[#f2bd66]/5 px-3 py-2 text-[10px] leading-relaxed text-[#f2bd66]">
+      <div className="rounded border border-[#E9A23B]/25 bg-[#E9A23B]/5 px-3 py-2 text-[10px] leading-relaxed text-[#E9A23B]">
         PERSONAL JOURNAL DATA ONLY — these metrics are based on manually recorded trades. They are not broker balances, live equity, or verified executions.
       </div>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
@@ -118,8 +118,8 @@ function BrokerStatusCard({ connection, loaded, count }: { connection?: BrokerCo
   return (
     <div className="workstation-panel p-4">
       <div className="flex items-start gap-3">
-        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border ${connection ? 'border-[#2ad39b]/20 bg-[#2ad39b]/10' : 'border-[#f2bd66]/20 bg-[#f2bd66]/10'}`}>
-          {connection ? <ShieldCheck className="h-4 w-4 text-[#2ad39b]" /> : <CircleAlert className="h-4 w-4 text-[#f2bd66]" />}
+        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border ${connection ? 'border-[#20C997]/20 bg-[#20C997]/10' : 'border-[#E9A23B]/20 bg-[#E9A23B]/10'}`}>
+          {connection ? <ShieldCheck className="h-4 w-4 text-[#20C997]" /> : <CircleAlert className="h-4 w-4 text-[#E9A23B]" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-xs font-semibold text-white">{connection ? 'Broker account linked' : loaded ? 'Trading account not selected' : 'Checking broker links…'}</div>
@@ -127,7 +127,7 @@ function BrokerStatusCard({ connection, loaded, count }: { connection?: BrokerCo
             <>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-white">{connection.brokerName}</span>
-                <span className="rounded border border-[#2ad39b]/20 bg-[#2ad39b]/5 px-1.5 py-0.5 font-mono text-[9px] text-[#2ad39b]">{connection.environment.toUpperCase()}</span>
+                <span className="rounded border border-[#20C997]/20 bg-[#20C997]/5 px-1.5 py-0.5 font-mono text-[9px] text-[#20C997]">{connection.environment.toUpperCase()}</span>
               </div>
               <div className="mt-1 font-mono text-[10px] text-muted">{connection.nickname || connection.accountId || 'Account'}{connection.accountId ? ` · ${connection.accountId}` : ''}</div>
               <p className="mt-2 text-[10px] leading-relaxed text-muted">Saved account link was last verified {connection.lastSync ? new Date(connection.lastSync).toLocaleString() : 'at an unknown time'}. This is not a live session indicator; refresh account data in Broker.</p>
@@ -146,7 +146,7 @@ function BrokerStatusCard({ connection, loaded, count }: { connection?: BrokerCo
 
 function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="min-h-[92px] bg-[#0d1117] px-4 py-3">
+    <div className="min-h-[92px] bg-[#101824] px-4 py-3">
       <div className="workstation-label">{label}</div>
       <div className="mt-3 font-mono text-lg font-semibold text-white">{value}</div>
       <div className="mt-1 text-[10px] text-muted">{detail}</div>
@@ -194,16 +194,16 @@ function DerivDashboardLive({ accountId, environment, nickname, savedAppId, save
         <div><div className="workstation-label">Selected broker account · live data</div><div className="mt-1 text-sm font-semibold text-white">{nickname} · {accountId}</div><div className="mt-1 font-mono text-[9px] text-muted">{environment.toUpperCase()} · ACTIVE ACCOUNT</div></div>
         <button onClick={syncLive} disabled={loading} className="inline-flex items-center gap-1.5 rounded border border-accent/30 px-3 py-2 text-[10px] font-mono text-accent disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} /> {loading ? 'Syncing…' : snapshot ? 'Refresh live data' : 'Connect live data'}</button>
       </div>
-      {!snapshot && savedAppId && savedToken ? <div className="rounded border border-border bg-[#0b1118] px-3 py-2 text-[10px] text-muted">Session Deriv credentials detected. Live account data syncs automatically. <Link href="/broker" className="ml-1 text-accent">Manage broker connection</Link></div> : !snapshot && <div className="grid gap-2 sm:grid-cols-2">
-        <label className="text-[10px] text-muted">Deriv App ID<input value={appId} onChange={e => setAppId(e.target.value)} className="mt-1 w-full rounded border border-border bg-[#0b1118] px-3 py-2 text-xs text-white outline-none focus:border-accent" placeholder="Application ID" /></label>
-        <label className="text-[10px] text-muted">Personal Access Token<input type="password" value={token} onChange={e => setToken(e.target.value)} className="mt-1 w-full rounded border border-border bg-[#0b1118] px-3 py-2 text-xs text-white outline-none focus:border-accent" placeholder="Token" /></label>
+      {!snapshot && savedAppId && savedToken ? <div className="rounded border border-border bg-[#0B111A] px-3 py-2 text-[10px] text-muted">Session Deriv credentials detected. Live account data syncs automatically. <Link href="/broker" className="ml-1 text-accent">Manage broker connection</Link></div> : !snapshot && <div className="grid gap-2 sm:grid-cols-2">
+        <label className="text-[10px] text-muted">Deriv App ID<input value={appId} onChange={e => setAppId(e.target.value)} className="mt-1 w-full rounded border border-border bg-[#0B111A] px-3 py-2 text-xs text-white outline-none focus:border-accent" placeholder="Application ID" /></label>
+        <label className="text-[10px] text-muted">Personal Access Token<input type="password" value={token} onChange={e => setToken(e.target.value)} className="mt-1 w-full rounded border border-border bg-[#0B111A] px-3 py-2 text-xs text-white outline-none focus:border-accent" placeholder="Token" /></label>
       </div>}
-      {error && <div className="flex items-start gap-2 rounded border border-[#f2bd66]/20 bg-[#f2bd66]/5 p-2 text-[10px] text-[#f2bd66]"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0"/>{error}</div>}
+      {error && <div className="flex items-start gap-2 rounded border border-[#E9A23B]/20 bg-[#E9A23B]/5 p-2 text-[10px] text-[#E9A23B]"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0"/>{error}</div>}
       {snapshot && <div className="space-y-3">
         <div className="grid gap-2 sm:grid-cols-3">
-          <div className="rounded border border-border bg-[#0b1118] p-3"><div className="workstation-label flex items-center gap-1"><Wallet className="h-3 w-3"/> BALANCE</div><div className="mt-2 font-mono text-lg text-white">{fmt(snapshot.balance, snapshot.currency)}</div></div>
-          <div className="rounded border border-border bg-[#0b1118] p-3"><div className="workstation-label flex items-center gap-1"><Activity className="h-3 w-3"/> OPEN P/L</div><div className={`mt-2 font-mono text-lg ${floating >= 0 ? 'text-[#2ad39b]' : 'text-[#ff647c]'}`}>{fmt(floating, snapshot.currency)}</div><div className="text-[9px] text-muted">Sum of reported contract profits</div></div>
-          <div className="rounded border border-border bg-[#0b1118] p-3"><div className="workstation-label">EST. EQUITY</div><div className="mt-2 font-mono text-lg text-white">{fmt(equityEstimate ?? snapshot.balance, snapshot.currency)}</div><div className="text-[9px] text-muted">Balance + open P/L estimate</div></div>
+          <div className="rounded border border-border bg-[#0B111A] p-3"><div className="workstation-label flex items-center gap-1"><Wallet className="h-3 w-3"/> BALANCE</div><div className="mt-2 font-mono text-lg text-white">{fmt(snapshot.balance, snapshot.currency)}</div></div>
+          <div className="rounded border border-border bg-[#0B111A] p-3"><div className="workstation-label flex items-center gap-1"><Activity className="h-3 w-3"/> OPEN P/L</div><div className={`mt-2 font-mono text-lg ${floating >= 0 ? 'text-[#20C997]' : 'text-[#F06470]'}`}>{fmt(floating, snapshot.currency)}</div><div className="text-[9px] text-muted">Sum of reported contract profits</div></div>
+          <div className="rounded border border-border bg-[#0B111A] p-3"><div className="workstation-label">EST. EQUITY</div><div className="mt-2 font-mono text-lg text-white">{fmt(equityEstimate ?? snapshot.balance, snapshot.currency)}</div><div className="text-[9px] text-muted">Balance + open P/L estimate</div></div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted"><span>{snapshot.portfolio.length} open contract(s) · Live account data</span><span>Synced {new Date(snapshot.retrievedAt).toLocaleTimeString()}</span></div>
         {snapshot.portfolio.length > 0 && <div className="space-y-1"><div className="workstation-label">Open positions</div>{snapshot.portfolio.slice(0,5).map((p,i)=><div key={String(p.contract_id ?? i)} className="flex flex-wrap justify-between gap-2 rounded border border-border px-3 py-2 text-[10px]"><span className="text-white">{String(p.contract_type ?? 'Contract')} · {String(p.symbol ?? '—')}</span><span className="font-mono text-muted">ID {String(p.contract_id ?? '—')}</span><span className="font-mono text-white">P/L {String(p.profit ?? '—')} {snapshot.currency}</span></div>)}</div>}

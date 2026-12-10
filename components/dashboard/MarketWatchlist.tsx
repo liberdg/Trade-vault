@@ -88,7 +88,7 @@ export function MarketWatchlist() {
       </div>
       <div className="border-b border-border p-2">
         <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Add instrument"
-          className="w-full rounded-md border border-border bg-[#090c10] px-3 py-2 text-xs text-white placeholder:text-muted focus:border-accent/40 focus:outline-none" />
+          className="w-full rounded-md border border-border bg-[#080C12] px-3 py-2 text-xs text-white placeholder:text-muted focus:border-accent/40 focus:outline-none" />
         {query && searchResults.length > 0 && (
           <div className="mt-1 space-y-1">
             {searchResults.map(item => (
@@ -118,7 +118,7 @@ export function MarketWatchlist() {
                 <div className="text-right">
                   <div className="font-mono text-xs font-semibold text-white">{row.price.toLocaleString('en-US', { maximumFractionDigits: row.price < 10 ? 5 : 2 })}</div>
                   {row.change !== null && (
-                    <div className={`mt-1 flex items-center justify-end gap-0.5 font-mono text-[9px] ${row.change >= 0 ? 'text-[#2ad39b]' : 'text-[#f06a6a]'}`}>
+                    <div className={`mt-1 flex items-center justify-end gap-0.5 font-mono text-[9px] ${row.change >= 0 ? 'text-[#20C997]' : 'text-[#F06470]'}`}>
                       {row.change >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                       {row.change >= 0 ? '+' : ''}{row.change.toFixed(2)}%
                     </div>
@@ -132,7 +132,7 @@ export function MarketWatchlist() {
                 </div>
               )}
               <button onClick={() => saveWatchlist(watchlist.filter(symbol => symbol !== row.symbol))}
-                className="ml-2 text-muted hover:text-[#f06a6a]" aria-label={`Remove ${row.symbol}`}>
+                className="ml-2 text-muted hover:text-[#F06470]" aria-label={`Remove ${row.symbol}`}>
                 <Trash2 className="h-3 w-3" />
               </button>
             </div>

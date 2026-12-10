@@ -26,14 +26,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         position="bottom-right"
         toastOptions={{
           style: {
-            background: '#0d1825',
-            border: '1px solid rgba(0,212,255,0.2)',
-            color: '#e0eaf4',
-            fontFamily: 'Space Grotesk',
+            background: '#141F2D',
+            border: '1px solid rgba(67, 139, 255,0.2)',
+            color: '#EDF3FA',
+            fontFamily: 'var(--font-body), sans-serif',
             fontSize: '14px',
           },
-          success: { iconTheme: { primary: '#00ff88', secondary: '#020408' } },
-          error: { iconTheme: { primary: '#ff3355', secondary: '#020408' } },
+          success: { iconTheme: { primary: '#20C997', secondary: '#080C12' } },
+          error: { iconTheme: { primary: '#F06470', secondary: '#080C12' } },
         }}
       />
     </div>

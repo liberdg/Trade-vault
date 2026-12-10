@@ -142,3 +142,37 @@ Addressed findings from broker/market audits:
 | Portfolio consolidation FX | BLOCKED (no verified FX conversion) |
 | Binance/Bybit trading | BLOCKED |
 | Auth / multi-user | BLOCKED (local-first) |
+
+## L. Credential-based broker connections (this cycle)
+Server-side connection flow for Binance, Bybit and OANDA. Verified against the code and offline tests only; no live provider call was made.
+
+### Flow
+- `POST /api/broker/connections` validates input, performs a real authenticated read on the provider (`lib/broker/credential-providers.ts`), and saves the connection only if the provider accepts it.
+- Stored secrets are encrypted with AES-256-GCM (`lib/security/credential-vault.ts`, key in `SMRT_CREDENTIALS_KEY`, 32 bytes base64 or hex). The vault fails closed when the key is missing. Only the encrypted payload holds secrets; labels, key hint, permissions and discovered accounts are stored in clear in `.smrt-data/broker-connections.json` (mode 0600, git-ignored, `SMRT_DATA_DIR` overrides the directory).
+- `PATCH /api/broker/connections/[id]` selects imported accounts (only those returned by the last test); `DELETE` removes the connection; `POST /api/broker/connections/[id]/test` re-tests with the decrypted credentials and persists only the real outcome.
+- All write routes require `SMRT_EXECUTION_SECRET` (503 when unset). `GET` returns no secret material.
+- The UI panel `components/broker/StoredConnectionsPanel.tsx` is mounted at the top of `/broker`. It sends the credentials only in the POST body and clears them from client state after submit.
+- Safety checks: Binance refuses keys with withdrawal permission and, in real mode, keys with trading permission; Bybit refuses withdrawal permission and, in real mode, requires a read-only key; OANDA demo/live endpoints are selected by the environment chosen.
+
+### Verification
+- `npx tsc --noEmit`: clean.
+- `npx vitest run`: 19 files, 75 tests pass (vault, provider contracts with fake transport, store on a temp dir with 0600 check, execution guard, OANDA order state, MT bridge environment).
+- Dev server on port 3010: `/broker` renders the panel with no runtime error; unauthenticated writes return 503.
+
+### Not done / BLOCKED
+- Live connectivity for Binance, Bybit, OANDA: BLOCKED (no demo/testnet credentials supplied; no live read-only call authorized).
+- Stored connections are not yet wired into `app/api/broker/sync`.
+- Deriv, MT4, MT5, Exness: not in the credential flow. The Deriv token remains session-only (sessionStorage).
+- cTrader: NOT SUPPORTED (requires a Spotware OAuth application).
+- Exness: not implemented; signature scheme and KYC requirements not verified against official documentation.
+- Provider response shapes (Binance `/api/v3/account`, Bybit `/v5/user/query-api` and wallet balance, OANDA `/v3/accounts`) are taken from the official docs as coded, not yet confirmed against a live account.
+
+### Feature status update
+| Feature | Status |
+|---------|--------|
+| Credential vault (AES-256-GCM) | IMPLEMENTED, TESTED (unit) |
+| Binance/Bybit/OANDA credential test | IMPLEMENTED, TESTED (fake transport), BLOCKED live |
+| Stored connection UI | IMPLEMENTED, rendered in dev; not exercised against a provider |
+| Stored connections in sync | NOT YET IMPLEMENTED |
+| cTrader | NOT SUPPORTED |
+| Exness | NOT IMPLEMENTED |

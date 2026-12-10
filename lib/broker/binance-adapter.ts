@@ -130,15 +130,24 @@ export class BinanceAdapter implements BrokerAdapter {
     try {
       const balance = await this.getBalance(accountId)
       account.currency = balance.currency
+      // Only the USDT row is reported; non-USDT spot assets are not valued, so the sync is partial.
+      const { response, body } = await this.fetchAccount()
+      const otherAssets = response.ok && Array.isArray(body?.balances)
+        ? body.balances.filter((row: Record<string, unknown>) => row.asset !== 'USDT' && (numeric(row.free) ?? 0) + (numeric(row.locked) ?? 0) > 0).length
+        : 0
+      const errors = ['Spot balances synchronized. Futures positions are not included in this adapter.']
+      if (otherAssets > 0) {
+        errors.push(`${otherAssets} non-USDT spot asset(s) are held but not valued; the balance excludes them.`)
+      }
       return {
-        status: 'synchronized',
+        status: otherAssets > 0 ? 'partial' : 'synchronized',
         account,
         balance,
         positions: [],
         capabilities: this.getCapabilities(),
-        errors: ['Spot balances synchronized. Futures positions are not included in this adapter.'],
+        errors,
         synchronizedAt: new Date().toISOString(),
-        incomplete: false,
+        incomplete: otherAssets > 0,
       }
     } catch (error) {
       return buildFailedSync(account, this.getCapabilities(), [

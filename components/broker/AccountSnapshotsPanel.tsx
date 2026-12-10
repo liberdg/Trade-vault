@@ -55,7 +55,7 @@ function Group({
           const staleMs = Date.now() - Date.parse(snapshot.retrievedAt)
           const stale = Number.isFinite(staleMs) && staleMs > 5 * 60 * 1000
           return (
-            <div key={snapshot.id} className="rounded-lg border border-border bg-[#090c10] p-3">
+            <div key={snapshot.id} className="rounded-lg border border-border bg-[#080C12] p-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-xs font-semibold text-white">{connection?.nickname || `${snapshot.brokerId} ${snapshot.accountId}`}</div>
@@ -63,7 +63,7 @@ function Group({
                     {snapshot.brokerId} · {snapshot.environment} · {snapshot.source}
                   </div>
                 </div>
-                <span className={`rounded border px-2 py-0.5 font-mono text-[9px] ${stale ? 'border-[#f2bd66]/30 text-[#f2bd66]' : 'border-[#2ad39b]/30 text-[#2ad39b]'}`}>
+                <span className={`rounded border px-2 py-0.5 font-mono text-[9px] ${stale ? 'border-[#E9A23B]/30 text-[#E9A23B]' : 'border-[#20C997]/30 text-[#20C997]'}`}>
                   {stale ? 'STALE' : 'FRESH'}
                 </span>
               </div>
@@ -76,7 +76,7 @@ function Group({
                 <Metric label="Positions" value={snapshot.positionsCount != null ? String(snapshot.positionsCount) : '—'} />
               </div>
               <div className="mt-2 font-mono text-[9px] text-muted">Synced {new Date(snapshot.retrievedAt).toLocaleString()}</div>
-              {snapshot.incomplete && <div className="mt-1 text-[10px] text-[#f2bd66]">Incomplete sync — {snapshot.errors?.join(' ') || 'see diagnostics'}</div>}
+              {snapshot.incomplete && <div className="mt-1 text-[10px] text-[#E9A23B]">Incomplete sync — {snapshot.errors?.join(' ') || 'see diagnostics'}</div>}
               {connection && (
                 <button
                   type="button"

@@ -43,17 +43,17 @@ export function EquityCurve() {
         <AreaChart data={data} margin={{ top: 10, right: 10, bottom: 0, left: 10 }}>
           <defs>
             <linearGradient id="equityGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={isProfit ? '#00ff88' : '#ff3355'} stopOpacity={0.3} />
-              <stop offset="95%" stopColor={isProfit ? '#00ff88' : '#ff3355'} stopOpacity={0} />
+              <stop offset="5%" stopColor={isProfit ? '#20C997' : '#F06470'} stopOpacity={0.3} />
+              <stop offset="95%" stopColor={isProfit ? '#20C997' : '#F06470'} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,45,61,0.6)" />
           <XAxis dataKey="date" tick={false} axisLine={false} tickLine={false} />
-          <YAxis tick={{ fill: '#6b8fa8', fontSize: 10, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false}
+          <YAxis tick={{ fill: '#8D9BAE', fontSize: 10, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false}
             tickFormatter={v => `$${(v/1000).toFixed(0)}k`} />
           <Tooltip content={<CustomTooltip />} />
-          <Area type="monotone" dataKey="equity" stroke={isProfit ? '#00ff88' : '#ff3355'}
-            strokeWidth={2} fill="url(#equityGrad)" dot={false} activeDot={{ r: 4, fill: isProfit ? '#00ff88' : '#ff3355' }} />
+          <Area type="monotone" dataKey="equity" stroke={isProfit ? '#20C997' : '#F06470'}
+            strokeWidth={2} fill="url(#equityGrad)" dot={false} activeDot={{ r: 4, fill: isProfit ? '#20C997' : '#F06470' }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

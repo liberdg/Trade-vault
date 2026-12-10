@@ -10,6 +10,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { DerivAccountPanel } from './DerivAccountPanel'
 import { BrokerOrderForm } from './BrokerOrderForm'
 import { AccountSnapshotsPanel } from './AccountSnapshotsPanel'
+import { StoredConnectionsPanel } from './StoredConnectionsPanel'
 import { getExecutionSecretHeaders, readExecutionSecretSession, setExecutionSecretSession } from '@/lib/broker/client-execution-headers'
 
 const DERIV_SESSION_APP_ID_KEY = 'smrt-deriv-app-id-session'
@@ -545,6 +546,8 @@ export function BrokerCenter() {
         </div>
       </div>
 
+      <StoredConnectionsPanel />
+
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
         <SummaryMetric label="Configured accounts" value={String(connections.length)} />
         <SummaryMetric label="Online" value={String(connectedCount)} />
@@ -557,7 +560,7 @@ export function BrokerCenter() {
           <div className="relative mb-2">
             <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
             <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search broker"
-              className="w-full rounded-md border border-border bg-[#090c10] py-2 pl-9 pr-3 text-xs text-white placeholder:text-muted focus:border-accent/40 focus:outline-none" />
+              className="w-full rounded-md border border-border bg-[#080C12] py-2 pl-9 pr-3 text-xs text-white placeholder:text-muted focus:border-accent/40 focus:outline-none" />
           </div>
 
           <div className="space-y-1">
@@ -588,7 +591,7 @@ export function BrokerCenter() {
               <div className="mt-2 font-mono text-[9px] uppercase text-accent">Lifecycle · {selectedUiStatus.replaceAll('_', ' ')}</div>
               {testResult && <div className="mt-1 font-mono text-[9px] text-muted">Last test · {mapTestResultToUiStatus(testResult.status).replaceAll('_', ' ')}</div>}
             </div>
-            <div className={`rounded-md border px-2 py-1 text-[9px] font-mono uppercase ${selected.integrationStatus === 'real_adapter' ? 'border-[#2ad39b]/20 text-[#2ad39b]' : 'border-gold/20 text-gold'}`}>
+            <div className={`rounded-md border px-2 py-1 text-[9px] font-mono uppercase ${selected.integrationStatus === 'real_adapter' ? 'border-[#20C997]/20 text-[#20C997]' : 'border-gold/20 text-gold'}`}>
               {integrationLabel(selected.integrationStatus)}
             </div>
           </div>
@@ -611,7 +614,7 @@ export function BrokerCenter() {
           </div>
 
           {selected.id === 'deriv' && derivAccounts.length > 0 && (
-            <div className="mt-4 rounded-lg border border-border bg-[#090c10] p-3">
+            <div className="mt-4 rounded-lg border border-border bg-[#080C12] p-3">
               <Field label={`Authorized Deriv accounts (${derivAccounts.length})`}>
                 <select value={selectedDerivAccountId} onChange={event => { setSelectedDerivAccountId(event.target.value); const account = derivAccounts.find(item => item.accountId === event.target.value); if (account) setEnvironment(account.environment); setTestResult(null) }} className="market-input">
                   {derivAccounts.map(account => <option key={account.accountId} value={account.accountId}>{account.accountId} · {account.environment.toUpperCase()} {account.currency ? `· ${account.currency}` : ''}</option>)}
@@ -622,7 +625,7 @@ export function BrokerCenter() {
           )}
 
           {selected.id === 'deriv' && (
-            <div className="mt-4 grid gap-3 rounded-lg border border-accent/20 bg-[#090c10] p-4">
+            <div className="mt-4 grid gap-3 rounded-lg border border-accent/20 bg-[#080C12] p-4">
               <Field label="Deriv App ID">
                 <input
                   value={derivAppId}
@@ -658,7 +661,7 @@ export function BrokerCenter() {
             </div>
           )}
 
-          <div className="mt-4 rounded-lg border border-border bg-[#090c10] p-4">
+          <div className="mt-4 rounded-lg border border-border bg-[#080C12] p-4">
             <div className="flex items-start gap-2">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
               <div>
@@ -672,7 +675,7 @@ export function BrokerCenter() {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={testConnection} disabled={testing || !canTestConnect} className="flex h-9 items-center gap-2 rounded-md bg-accent px-4 text-xs font-bold text-[#090c10] disabled:opacity-50">
+            <button onClick={testConnection} disabled={testing || !canTestConnect} className="flex h-9 items-center gap-2 rounded-md bg-accent px-4 text-xs font-bold text-[#080C12] disabled:opacity-50">
               {testing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
               {canTestConnect ? 'Test & connect' : 'Adapter pending'}
             </button>
@@ -682,7 +685,7 @@ export function BrokerCenter() {
             </button>
           </div>
           {!canTestConnect && (
-            <p className="mt-2 text-[10px] text-[#f2bd66]">Catalog placeholder only — no verified API adapter is registered for this broker.</p>
+            <p className="mt-2 text-[10px] text-[#E9A23B]">Catalog placeholder only — no verified API adapter is registered for this broker.</p>
           )}
           {selected.capabilities.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1">
@@ -692,11 +695,11 @@ export function BrokerCenter() {
             </div>
           )}
           {diagnoseReport && (
-            <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-border bg-[#090c10] px-3 py-2 text-[10px] leading-relaxed text-muted">{diagnoseReport}</pre>
+            <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-border bg-[#080C12] px-3 py-2 text-[10px] leading-relaxed text-muted">{diagnoseReport}</pre>
           )}
 
           {testResult && (
-            <div className={`mt-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-xs ${testResult.status === 'connected' ? 'border-[#2ad39b]/20 bg-[#2ad39b]/10 text-[#2ad39b]' : 'border-[#f2bd66]/20 bg-[#f2bd66]/10 text-[#f2bd66]'}`}>
+            <div className={`mt-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-xs ${testResult.status === 'connected' ? 'border-[#20C997]/20 bg-[#20C997]/10 text-[#20C997]' : 'border-[#E9A23B]/20 bg-[#E9A23B]/10 text-[#E9A23B]'}`}>
               {testResult.status === 'connected' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />}
               <div>
                 <div className="font-mono font-semibold uppercase">{testResult.status.replaceAll('_', ' ')}</div>
@@ -713,14 +716,14 @@ export function BrokerCenter() {
             {connections.length === 0 ? (
               <div className="rounded-lg border border-border px-3 py-5 text-center text-xs text-muted">No verified connection</div>
             ) : connections.map(connection => (
-              <div key={connection.id} className="rounded-lg border border-border bg-[#090c10] p-3">
+              <div key={connection.id} className="rounded-lg border border-border bg-[#080C12] p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="text-xs font-semibold text-white">{connection.nickname || connection.brokerName}</div>
                     <div className="mt-1 text-[9px] font-mono uppercase text-muted">{connection.brokerName} · {connection.environment} · {connection.status.replaceAll('_', ' ')}</div>
                     {connection.accountId && <div className="mt-1 text-[10px] font-mono text-muted">Account ID: {connection.accountId}</div>}
                     {connection.lastSync && <div className="mt-1 text-[10px] font-mono text-muted">Last sync: {new Date(connection.lastSync).toLocaleString()} · {connection.lastSyncStatus || 'n/a'}</div>}
-                    {activeAccount?.brokerId === connection.brokerId && activeAccount.accountId === connection.accountId && activeAccount.environment === connection.environment && <div className="mt-2 inline-flex rounded border border-[#2ad39b]/20 bg-[#2ad39b]/10 px-2 py-1 text-[9px] font-mono text-[#2ad39b]">ACTIVE TRADING ACCOUNT</div>}
+                    {activeAccount?.brokerId === connection.brokerId && activeAccount.accountId === connection.accountId && activeAccount.environment === connection.environment && <div className="mt-2 inline-flex rounded border border-[#20C997]/20 bg-[#20C997]/10 px-2 py-1 text-[9px] font-mono text-[#20C997]">ACTIVE TRADING ACCOUNT</div>}
                     <div className="mt-2 flex gap-1">
                       <input
                         value={renameDraft[connection.id] ?? connection.nickname ?? ''}
@@ -731,7 +734,7 @@ export function BrokerCenter() {
                       <button type="button" onClick={() => void renameConnection(connection)} className="rounded-md border border-border px-2 text-[9px] font-mono text-muted hover:text-white">Rename</button>
                     </div>
                   </div>
-                  <button onClick={() => removeConnection(connection)} className="text-muted hover:text-[#f06a6a]" aria-label="Remove connection"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button onClick={() => removeConnection(connection)} className="text-muted hover:text-[#F06470]" aria-label="Remove connection"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {connection.status === 'disconnected' && (
@@ -752,7 +755,7 @@ export function BrokerCenter() {
               </div>
             ))}
           </div>
-          {syncReport && <div className="mt-3 rounded-lg border border-border bg-[#090c10] px-3 py-2 text-[11px] text-muted">{syncReport}</div>}
+          {syncReport && <div className="mt-3 rounded-lg border border-border bg-[#080C12] px-3 py-2 text-[11px] text-muted">{syncReport}</div>}
         </aside>
       </div>
 
@@ -835,10 +838,10 @@ export function BrokerCenter() {
         <section className="workstation-panel p-4">
           <div className="workstation-label">Global position control</div>
           <p className="mt-2 text-xs leading-relaxed text-muted">Fetching and closing positions is enabled only after a broker adapter confirms live account positions. No pending order is touched by this action.</p>
-          <button onClick={closeAllPositions} disabled={connectedCount === 0} className="mt-4 rounded-md border border-[#f06a6a]/30 bg-[#f06a6a]/10 px-4 py-2 text-xs font-mono font-semibold text-[#f06a6a] disabled:cursor-not-allowed disabled:opacity-40">
+          <button onClick={closeAllPositions} disabled={connectedCount === 0} className="mt-4 rounded-md border border-[#F06470]/30 bg-[#F06470]/10 px-4 py-2 text-xs font-mono font-semibold text-[#F06470] disabled:cursor-not-allowed disabled:opacity-40">
             CLOSE ALL POSITIONS
           </button>
-          {closeReport && <div className="mt-3 rounded-lg border border-border bg-[#090c10] px-3 py-2 text-[11px] text-muted">{closeReport}</div>}
+          {closeReport && <div className="mt-3 rounded-lg border border-border bg-[#080C12] px-3 py-2 text-[11px] text-muted">{closeReport}</div>}
         </section>
         <section className="workstation-panel p-4">
           <div className="workstation-label">Pending orders</div>
@@ -852,7 +855,7 @@ export function BrokerCenter() {
 
 function SummaryMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-h-[76px] bg-[#0d1117] px-4 py-3">
+    <div className="min-h-[76px] bg-[#101824] px-4 py-3">
       <div className="workstation-label">{label}</div>
       <div className="mt-3 font-mono text-lg font-semibold text-white">{value}</div>
     </div>

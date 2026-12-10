@@ -86,7 +86,7 @@ export class BybitAdapter implements BrokerAdapter {
       brokerId: 'bybit',
       accountId: validation.accountId,
       environment: 'real',
-      currency: 'USDT',
+      currency: 'USD',
       platform: 'bybit',
     }]
   }
@@ -114,7 +114,7 @@ export class BybitAdapter implements BrokerAdapter {
     return {
       balance: totalWallet ?? totalEquity!,
       equity: totalEquity ?? totalWallet,
-      currency: 'USDT',
+      currency: 'USD',
       retrievedAt: new Date().toISOString(),
       source: 'bybit.v5.account.wallet-balance',
     }
